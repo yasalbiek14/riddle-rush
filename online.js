@@ -1,8 +1,15 @@
 (() => {
+  const lobby = document.querySelector('#page-lobby');
+  if (!window.supabase?.createClient) {
+    const status = lobby?.querySelector('#onlineStatus');
+    const connection = lobby?.querySelector('#onlineConnection');
+    if (status) status.textContent = 'Friend Mode is temporarily unavailable. Check your internet connection and refresh the game.';
+    if (connection) connection.textContent = 'OFFLINE';
+    return;
+  }
   const SUPABASE_URL = 'https://evrribhfvuzhkpzvjxqp.supabase.co';
   const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_R4zRwT4wq8zWkGRsWb_30w_8agaKrFk';
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-  const lobby = document.querySelector('#page-lobby');
   const nameInput = document.querySelector('#playerName');
   const deck = typeof riddles !== 'undefined' ? riddles : [];
   let userId = '';
@@ -187,7 +194,7 @@
       if (best) { const observer = new MutationObserver(() => { const value = Number(best.textContent) || 0; if (value > bestSent) saveBest(value); }); observer.observe(best, { childList: true, characterData: true, subtree: true }); const initial = Number(best.textContent) || 0; if (initial) saveBest(initial); }
     } catch (error) {
       connectionEl.textContent = 'SETUP NEEDED'; connectionEl.style.background = '#fff3dd';
-      setStatus('Supabase is connected, but anonymous sign-ins need to be enabled in Authentication settings.');
+      setStatus('Could not connect to Friend Mode. Check your connection and try again. If the problem continues, the online service may need attention.');
     }
   })();
 })();
