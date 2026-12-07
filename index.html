@@ -82,17 +82,25 @@ function startPuzzleMode(mode){
 }
 function showActivePuzzle(){
  if(puzzleIndex>=puzzleSet.length){finishPuzzleSet();return}
- const p=puzzleSet[puzzleIndex];puzzleAnswered=false;
- $("activePuzzle").innerHTML='<article class="puzzle-card"><h3>Challenge '+(puzzleIndex+1)+' / '+puzzleSet.length+'</h3><p>'+p.q+'</p><div class="puzzle-options">'+p.opts.map(o=>'<button type="button" data-puzzle-answer="'+o.replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'">'+o+'</button>').join("")+'</div><p class="puzzle-feedback" id="activePuzzleFeedback"></p><button type="button" class="primary hidden" id="nextPuzzle">Next puzzle →</button></article>';
- $("activePuzzle").querySelectorAll("[data-puzzle-answer]").forEach(b=>b.onclick=()=>{
-  if(puzzleAnswered)return;puzzleAnswered=true;const correct=b.dataset.puzzleAnswer===p.a;
+ const p=puzzleSet[puzzleIndex];puzzleAnswered=false;let selectedPuzzleAnswer="";
+ $("activePuzzle").innerHTML='<article class="puzzle-card"><h3>Challenge '+(puzzleIndex+1)+' / '+puzzleSet.length+'</h3><p>'+p.q+'</p><div class="puzzle-options">'+p.opts.map(o=>'<button type="button" data-puzzle-answer="'+o.replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'">'+o+'</button>').join("")+'</div><button type="button" class="primary" id="submitPuzzleAnswer" disabled>Submit answer ✓</button><p class="puzzle-feedback" id="activePuzzleFeedback"></p><button type="button" class="primary hidden" id="nextPuzzle">Next puzzle →</button></article>';
+ const options=$("activePuzzle").querySelectorAll("[data-puzzle-answer]");
+ options.forEach(b=>b.onclick=()=>{
+  if(puzzleAnswered)return;
+  selectedPuzzleAnswer=b.dataset.puzzleAnswer;
+  options.forEach(x=>{x.style.border=x===b?"3px solid #36d9f5":"";x.style.boxShadow=x===b?"0 0 0 2px rgba(54,217,245,.2)":"";});
+  $("submitPuzzleAnswer").disabled=false;
+ });
+ $("submitPuzzleAnswer").onclick=()=>{
+  if(puzzleAnswered||!selectedPuzzleAnswer)return;
+  puzzleAnswered=true;const correct=selectedPuzzleAnswer===p.a;
   const h=getPuzzleHistory();h.skills=h.skills||{};h.skills[p.skill]=h.skills[p.skill]||{correct:0,wrong:0};
   if(correct){puzzleScore++;h.correct++;h.skills[p.skill].correct++}else{h.wrong++;h.skills[p.skill].wrong++}
   savePuzzleHistory(h);
-  $("activePuzzle").querySelectorAll("[data-puzzle-answer]").forEach(x=>{x.disabled=true;if(x.dataset.puzzleAnswer===p.a)x.style.border="3px solid #4de0a5";});
-  $("activePuzzleFeedback").textContent=(correct?"✅ Correct! ":"❌ Not quite. ")+p.why;
+  options.forEach(x=>{x.disabled=true;x.style.border=x.dataset.puzzleAnswer===p.a?"3px solid #4de0a5":(x.dataset.puzzleAnswer===selectedPuzzleAnswer?"3px solid #ff718e":"");});
+  $("submitPuzzleAnswer").disabled=true;$("activePuzzleFeedback").textContent=(correct?"✅ Correct! ":"❌ Not quite. ")+p.why;
   $("nextPuzzle").classList.remove("hidden");
- });
+ };
  $("nextPuzzle").onclick=()=>{puzzleIndex++;showActivePuzzle()};
 }
 function finishPuzzleSet(){
