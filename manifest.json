@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Riddle Rush",
+  "short_name": "Riddle Rush",
+  "description": "Race the clock, solve brain-teasing puzzles and challenge your friends.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#101a36",
+  "theme_color": "#101a36",
+  "categories": ["games", "education"],
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
