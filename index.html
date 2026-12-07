@@ -116,7 +116,7 @@ function show(){
  $("answerForm").classList.toggle("hidden",s.mode==="practice");
  $("practiceChoices").classList.toggle("hidden",s.mode!=="practice"||!s.started);
  $("practiceSubmit").classList.toggle("hidden",s.mode!=="practice"||!s.started);
- if(s.mode==="practice"&&s.started){$("practiceChoices").innerHTML=practiceOptions(item).map(v=>'<button type="button" class="practice-choice-btn" data-choice="'+v.replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'">'+v+'</button>').join("");$("practiceChoices").querySelectorAll("button").forEach(btn=>btn.onclick=()=>{if(s.locked)return;practiceSelected=btn.dataset.choice;$("practiceChoices").querySelectorAll("button").forEach(x=>x.classList.toggle("selected",x===btn));});}
+ if(s.mode==="practice"&&s.started){$("practiceChoices").innerHTML=practiceOptions(item).map(v=>'<button type="button" class="practice-choice-btn" data-choice="'+v.replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'">'+v+'</button>').join("");$("practiceSubmit").disabled=true;$("practiceChoices").querySelectorAll("button").forEach(btn=>btn.onclick=()=>{if(s.locked)return;practiceSelected=btn.dataset.choice;$("practiceChoices").querySelectorAll("button").forEach(x=>x.classList.toggle("selected",x===btn));$("practiceSubmit").disabled=false;});}
  $("answer").disabled=!s.started;$("submitBtn").disabled=!s.started;
  $("hintBtn").classList.toggle("hidden",s.mode==="practice");$("nextBtn").classList.add("hidden");$("nextBtn").textContent="Next riddle →";
  $("triesPill").classList.toggle("hidden",s.mode==="practice");$("timerPill").classList.toggle("hidden",s.mode==="practice");
