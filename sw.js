@@ -1,4 +1,4 @@
-const CACHE_NAME = "riddle-rush-shell-v2";
+const CACHE_NAME = "riddle-rush-shell-v3";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -28,23 +28,24 @@ self.addEventListener("activate", event => {
 
 self.addEventListener("fetch", event => {
   const request = event.request;
-  if (request.method !== "GET") return;
+  if (request.method !== "GET" || request.headers.has("range")) return;
+
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  event.respondWith(
-    caches.match(request).then(cached => {
-      if (cached) return cached;
-      return fetch(request).then(response => {
-        if (response.ok && (request.mode === "navigate" || url.pathname.endsWith(".html"))) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
-        }
-        return response;
-      }).catch(() => {
-        if (request.mode === "navigate") return caches.match("./index.html");
-        return Response.error();
-      });
-    })
-  );
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    try {
+      const response = await fetch(request);
+      if (response && response.ok) {
+        const cacheKey = request.mode === "navigate" ? "./index.html" : request;
+        await cache.put(cacheKey, response.clone());
+      }
+      return response;
+    } catch (error) {
+      const cached = await cache.match(request) ||
+        (request.mode === "navigate" ? await cache.match("./index.html") : null);
+      return cached || Response.error();
+    }
+  })());
 });
