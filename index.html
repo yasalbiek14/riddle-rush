@@ -143,7 +143,7 @@ $("hintBtn").onclick=()=>{const answer=riddles[s.deck[s.index]].a[0].replace(/^(
 {level:"hard",type:"patterns",q:"What comes next? 1, 2, 6, 24, 120, __",opts:["240","360","600","720"],a:"720",why:"Multiply by 2, then 3, then 4, then 5, then 6.",skill:"patterns"},
 {level:"hard",type:"words",q:"Which is the odd one out: inch, centimetre, kilogram, metre?",opts:["Inch","Centimetre","Kilogram","Metre"],a:"Kilogram",why:"Kilogram measures mass; the others measure length.",skill:"words"}
 ];
-const puzzleModes=[{id:"easy",name:"Easy",desc:"Warm up with friendly brain teasers."},{id:"medium",name:"Medium",desc:"A little more thinking required."},{id:"hard",name:"Hard",desc:"For serious puzzle solvers."},{id:"daily",name:"Daily AI-style",desc:"3 fresh challenges adapted to your past answers."}];
+const puzzleModes=[{id:"easy",name:"Easy",desc:"Warm up with friendly brain teasers."},{id:"medium",name:"Medium",desc:"A little more thinking required."},{id:"hard",name:"Hard",desc:"For serious puzzle solvers."},{id:"daily",name:"Daily adaptive",desc:"3 challenges selected to practise skills from your past answers."}];
 let puzzleMode="easy",puzzleSet=[],puzzleIndex=0,puzzleScore=0,puzzleAnswered=false,puzzleStart=0;
 const puzzleDay=()=>new Date().getFullYear()+"-"+String(new Date().getMonth()+1).padStart(2,"0")+"-"+String(new Date().getDate()).padStart(2,"0");
 function getPuzzleHistory(){try{return JSON.parse(localStorage.getItem("rrPuzzleHistory")||'{"correct":0,"wrong":0,"skills":{}}')}catch(e){return {correct:0,wrong:0,skills:{}}}}
@@ -168,7 +168,7 @@ function startPuzzleMode(mode){
   puzzleSet=[...candidates].sort(()=>Math.random()-.5).slice(0,3);
   while(puzzleSet.length<3)puzzleSet.push(...puzzleBank.filter(p=>!puzzleSet.includes(p)).sort(()=>Math.random()-.5).slice(0,1));
   puzzleSet=puzzleSet.slice(0,3);
-  $("puzzleGame").innerHTML='<h3>🌟 Your daily set</h3><p class="sub">3 challenges · adapts to your previous answers</p><div id="activePuzzle"></div>';
+  $("puzzleGame").innerHTML='<h3>🌟 Your daily set</h3><p class="sub">3 challenges · selected around the skills you are practising</p><div id="activePuzzle"></div>';
  }else{
   puzzleSet=[...puzzleBank.filter(p=>p.level===mode)].sort(()=>Math.random()-.5);
   $("puzzleGame").innerHTML='<h3>'+mode.charAt(0).toUpperCase()+mode.slice(1)+' puzzles</h3><div id="activePuzzle"></div>';
