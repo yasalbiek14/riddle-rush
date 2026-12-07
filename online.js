@@ -14,7 +14,7 @@
   let bestSent = -1;
 
   const style = document.createElement('style');
-  style.textContent = `#page-lobby .online-head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.online-box{background:#f5f2ff;border-radius:16px;padding:16px;margin:12px 0}.online-controls{display:flex;gap:8px;flex-wrap:wrap}.online-controls input,.online-guess input{min-width:0;border:2px solid #e9e5f1;border-radius:12px;padding:11px;font:inherit}.online-controls input{flex:1}.online-status{color:#625a7e;font-weight:700;min-height:24px}.online-question{font-size:24px;font-weight:900;margin:14px 0}.online-players{display:grid;gap:8px;margin:12px 0}.online-player{background:white;border-radius:12px;padding:10px;display:flex;justify-content:space-between;gap:10px}.online-guess{display:flex;gap:8px}.online-guess input{flex:1}.online-muted{color:#77728e;font-size:13px}.online-board{width:100%;border-collapse:collapse}.online-board td,.online-board th{padding:9px;border-bottom:1px solid #eee8dc;text-align:left}.online-chip{background:#eafaf5;border-radius:99px;padding:6px 10px;font-size:12px;font-weight:800}`;
+  style.textContent = `#page-lobby .online-head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.online-box{background:#f5f2ff;border-radius:16px;padding:16px;margin:12px 0}.online-controls{display:flex;gap:8px;flex-wrap:wrap}.online-controls input,.online-guess input{min-width:0;border:2px solid #e9e5f1;border-radius:12px;padding:11px;font:inherit}.online-controls input{flex:1}.online-status{color:#625a7e;font-weight:700;min-height:24px}.online-question{font-size:24px;font-weight:900;margin:14px 0}.online-players{display:grid;gap:8px;margin:12px 0}.online-player{background:white;border-radius:12px;padding:10px;display:flex;justify-content:space-between;gap:10px}.online-guess{display:flex;gap:8px}.online-guess input{flex:1}.online-muted{color:#77728e;font-size:13px}.online-board{width:100%;border-collapse:collapse}.online-board td,.online-board th{padding:9px;border-bottom:1px solid #eee8dc;text-align:left}.online-chip{background:#eafaf5;border-radius:99px;padding:6px 10px;font-size:12px;font-weight:800}.online-timer{display:inline-block;background:#49351c;color:#ffd889;border-radius:99px;padding:7px 12px;font-weight:900}.online-quit{border:1px solid #70405a;background:#382337;color:#ffb2c5;border-radius:12px;padding:9px 13px;font-weight:900;cursor:pointer}`;
   document.head.append(style);
 
   lobby.innerHTML = `<div class="online-head"><div><h2>👯 Friend lobby</h2><p class="sub">Race together: three wrong guesses each, then sudden death if nobody solves it.</p></div><span class="online-chip" id="onlineConnection">Connecting…</span></div><div class="online-box"><p id="onlineStatus" class="online-status" aria-live="polite">Connecting to the online service…</p><div class="online-controls"><button class="primary" id="createRoom">Create a lobby</button><input id="roomCode" maxlength=6 placeholder="Friend’s code" autocomplete="off"><button class="secondary" id="joinRoom">Join lobby</button></div></div><div id="roomArea" class="online-box hidden"></div><div class="online-box"><h2>🏆 Online streak leaderboard</h2><p class="online-muted">Best winning streaks from players on this device.</p><div id="onlineLeaderboard">Loading…</div></div>`;
@@ -54,6 +54,19 @@
     refreshLeaderboard();
   }
 
+  let lobbyTimerHandle = null;
+  function updateLobbyTimer() {
+    clearInterval(lobbyTimerHandle);
+    const tick = async () => {
+      const el = document.querySelector('#lobbyTimer');
+      if (!el || !game || game.phase !== 'playing') { clearInterval(lobbyTimerHandle); return; }
+      const remaining = Math.max(0, Math.ceil(((game.deadline || Date.now()) - Date.now()) / 1000));
+      el.textContent = '⏱ ' + remaining + 's';
+      if (remaining <= 0 && isHost && game.phase === 'playing') { game.phase = 'finished'; game.winnerName = 'Time is up — no winner'; game.winnerId = ''; await publishState(); renderRoom(); }
+    };
+    tick(); lobbyTimerHandle = setInterval(tick, 250);
+  }
+
   function playerRows() {
     if (!game) return '';
     return Object.values(game.players).map((p) => `<div class="online-player"><span>${esc(p.nickname)}${p.userId === hostId ? ' 👑' : ''}${p.userId === userId ? ' (you)' : ''}</span><span>${p.alive ? `${p.misses} / 3 misses` : 'OUT'} · ${p.streak} 🔥</span></div>`).join('');
@@ -65,11 +78,12 @@
     const riddle = currentQuestion();
     const myPlayer = game.players[userId];
     const canGuess = game.phase === 'playing' && myPlayer?.alive && (!game.suddenDeath || !myPlayer.answered);
-    const phaseText = game.phase === 'waiting' ? 'Waiting for friends. Share the code below.' : game.phase === 'playing' ? (game.suddenDeath ? '⚡ SUDDEN DEATH · one guess each' : `Riddle ${game.round + 1} · three misses and you’re out`) : game.phase === 'finished' ? `${esc(game.winnerName)} wins this lobby!` : '';
-    roomArea.innerHTML = `<div class="online-head"><h2>Lobby <span class="online-chip">${esc(roomCode)}</span></h2><button class="hint" id="leaveRoom">Leave lobby</button></div><p class="online-muted">${phaseText}</p><div class="online-players">${playerRows()}</div>${game.phase === 'playing' ? `<div class="online-question">${esc(riddle.q)}</div><form class="online-guess" id="onlineGuessForm"><input id="onlineGuess" placeholder="Your guess…" autocomplete="off" ${canGuess ? '' : 'disabled'}><button class="primary" ${canGuess ? '' : 'disabled'}>Guess</button></form>` : ''}${game.phase === 'waiting' && isHost ? `<button class="primary" id="startGame" ${Object.keys(game.players).length < 2 ? 'disabled' : ''}>Start race</button>` : ''}${game.phase === 'finished' && isHost ? '<button class="primary" id="rematch">Race again</button>' : ''}<p class="online-muted" id="roomFeedback" aria-live="polite"></p>`;
+    const phaseText = game.phase === 'waiting' ? 'Waiting for friends. Share the code below.' : game.phase === 'playing' ? (game.suddenDeath ? '⚡ SUDDEN DEATH · one guess each' : `Riddle ${game.round + 1} · three misses and you’re out`) : game.phase === 'finished' ? (game.winnerId ? `${esc(game.winnerName)} wins this lobby!` : esc(game.winnerName || 'Round finished')) : '';
+    roomArea.innerHTML = `<div class="online-head"><h2>Lobby <span class="online-chip">${esc(roomCode)}</span></h2><button class="hint" id="leaveRoom">✕ Quit lobby</button></div><p class="online-muted">${phaseText}</p>${game.phase === 'playing' ? '<p><span class="online-timer" id="lobbyTimer">⏱ 45s</span></p>' : ''}<div class="online-players">${playerRows()}</div>${game.phase === 'playing' ? `<div class="online-question">${esc(riddle.q)}</div><form class="online-guess" id="onlineGuessForm"><input id="onlineGuess" placeholder="Your guess…" autocomplete="off" ${canGuess ? '' : 'disabled'}><button class="primary" ${canGuess ? '' : 'disabled'}>Guess</button></form>` : ''}${game.phase === 'waiting' && isHost ? `<button class="primary" id="startGame" ${Object.keys(game.players).length < 2 ? 'disabled' : ''}>Start race</button>` : ''}${game.phase === 'finished' && isHost ? '<button class="primary" id="rematch">Race again</button>' : ''}<p class="online-muted" id="roomFeedback" aria-live="polite"></p>`;
     document.querySelector('#leaveRoom').addEventListener('click', leaveRoom);
     document.querySelector('#startGame')?.addEventListener('click', startGame);
     document.querySelector('#rematch')?.addEventListener('click', rematch);
+    if (game.phase === 'playing') updateLobbyTimer();
     document.querySelector('#onlineGuessForm')?.addEventListener('submit', (event) => { event.preventDefault(); const input = document.querySelector('#onlineGuess'); const guess = input.value.trim(); if (!guess || !canGuess) return; input.value = ''; submitGuess(guess); });
   }
 
@@ -82,7 +96,7 @@
 
   async function beginRound(suddenDeath = false) {
     const index = deck.length > 1 && game.questionIndex === game.lastQuestion ? (game.questionIndex + 1) % deck.length : nextRiddle();
-    game.questionIndex = index; game.lastQuestion = index; game.round += 1; game.suddenDeath = suddenDeath; game.phase = 'playing'; game.token = crypto.randomUUID();
+    game.questionIndex = index; game.lastQuestion = index; game.round += 1; game.suddenDeath = suddenDeath; game.phase = 'playing'; game.deadline = Date.now() + 45000; game.token = crypto.randomUUID();
     Object.values(game.players).forEach((p) => { p.misses = 0; p.alive = true; p.answered = false; });
     await publishState(); renderRoom();
   }
@@ -106,7 +120,7 @@
     if (correct) {
       player.streak += 1; game.winnerName = player.nickname; game.winnerId = player.userId; game.phase = 'finished';
       Object.values(game.players).forEach((p) => { if (p.userId !== player.userId) p.streak = 0; });
-      if (player.userId === userId) await saveBest(player.streak);
+      await saveBest(player.streak);
       await publishState(); renderRoom(); return;
     }
     if (game.suddenDeath) { player.answered = true; player.alive = false; }
@@ -157,7 +171,7 @@
   }
 
   async function leaveRoom() {
-    if (channel) await db.removeChannel(channel); channel = null; game = null; roomCode = ''; isHost = false; hostId = ''; roomArea.classList.add('hidden'); setStatus('You left the lobby.');
+    clearInterval(lobbyTimerHandle); if (channel) await db.removeChannel(channel); channel = null; game = null; roomCode = ''; isHost = false; hostId = ''; roomArea.classList.add('hidden'); setStatus('You left the lobby.');
   }
 
   document.querySelector('#createRoom').addEventListener('click', createLobby);
