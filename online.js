@@ -38,11 +38,10 @@
   const currentQuestion = () => deck[game?.questionIndex || 0];
 
   async function signIn() {
-    const { data: sessionData } = await db.auth.getSession();
-    if (sessionData.session?.user) return sessionData.session.user.id;
-    const { data, error } = await db.auth.signInAnonymously();
+    const { data: sessionData, error } = await db.auth.getSession();
     if (error) throw error;
-    return data.user.id;
+    if (!sessionData.session?.user) throw new Error('Please sign in to use Friend Mode.');
+    return sessionData.session.user.id;
   }
 
   async function refreshLeaderboard() {
