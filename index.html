@@ -347,6 +347,7 @@ $("playerName").value=s.name;$("playerName").oninput=e=>{s.name=e.target.value.t
   return out;
  }
  function apply(){
+  observer.disconnect();
   riddles.forEach((item,index)=>{item.q=arabic?(riddleArabic[originalRiddleQuestions[index]]||originalRiddleQuestions[index]):originalRiddleQuestions[index];});
   riddles.forEach((item,index)=>{item.a=originalRiddleAnswers[index].slice();if(arabic&&arabicAnswerMap[item.a[0]])item.a.push(arabicAnswerMap[item.a[0]]);});
   document.documentElement.lang=arabic?'ar':'en';
@@ -373,10 +374,10 @@ $("playerName").value=s.name;$("playerName").oninput=e=>{s.name=e.target.value.t
     }
    }
   });
+  observer.observe(document.querySelector('.shell'),{childList:true,subtree:true,characterData:true});
  }
  button.addEventListener('click',()=>{arabic=!arabic;apply();});
  const observer=new MutationObserver(()=>{if(arabic)apply()});
- observer.observe(document.querySelector('.shell'),{childList:true,subtree:true,characterData:true});
 })();
 </script>
 
