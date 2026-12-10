@@ -21,7 +21,7 @@
   s.streak=Number(p.streak)||0;s.best=Number(p.best)||0;s.solved=Number(p.solved)||0;if(p.name)s.name=p.name;
   const input=document.querySelector('#playerName');if(input)input.value=s.name;stats();renderPuzzleMenu();
  }
- async function activate(u){user=u;try{await loadCloud();auth.classList.add('auth-hidden');shell.style.display='block';document.querySelector('#accountEmail').textContent=u.email||'Signed in';show();}catch(e){user=null;shell.style.display='none';auth.classList.remove('auth-hidden');say('Cloud saving is not ready yet. The game database needs to be set up by its owner.',true);console.error(e)}}
+ async function activate(u){user=u;try{await loadCloud();auth.classList.add('auth-hidden');shell.style.display='block';document.querySelector('#accountEmail').textContent=u.email||'Signed in';show();}catch(e){user=null;shell.style.display='none';auth.classList.remove('auth-hidden');say('Cloud setup error: '+(e.message||'Unknown error')+'. Please tell the owner this exact message.',true);console.error('Riddle Rush cloud setup error:',e)}}
  form.addEventListener('submit',async e=>{e.preventDefault();submit.disabled=true;say(creating?'Creating account…':'Signing in…');try{
   if(creating){const {data,error}=await db.auth.signUp({email:email.value.trim(),password:password.value,options:{data:{display_name:name.value.trim().slice(0,16)||'Player'}}});if(error)throw error;if(data.session)await activate(data.user);else say('Account created. Check your email to confirm it, then sign in.')}
   else{const {data,error}=await db.auth.signInWithPassword({email:email.value.trim(),password:password.value});if(error)throw error;await activate(data.user)}
