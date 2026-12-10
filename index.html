@@ -331,6 +331,8 @@ $("playerName").value=s.name;$("playerName").oninput=e=>{s.name=e.target.value.t
   'you@example.com':'بريدك@example.com',
   'At least 8 characters':'8 أحرف على الأقل'
  };
+ const riddleArabic={"What has keys but can’t open locks?":"ما الشيء الذي له مفاتيح لكنه لا يفتح الأقفال؟","What gets wetter the more it dries?":"ما الشيء الذي يزداد بللاً كلما جفّف؟","What has a face and two hands but no arms or legs?":"ما الشيء الذي له وجه وعقربان، لكن ليس له ذراعان ولا ساقان؟","What has to be broken before you can use it?":"ما الشيء الذي يجب كسره قبل استخدامه؟","What has one eye but cannot see?":"ما الشيء الذي له عين واحدة لكنه لا يرى؟","What can travel around the world while staying in one corner?":"ما الشيء الذي يسافر حول العالم وهو باقٍ في زاوية واحدة؟","What has many teeth but cannot bite?":"ما الشيء الذي له أسنان كثيرة لكنه لا يعض؟","I’m tall when I’m young and short when I’m old. What am I?":"أكون طويلاً عندما أكون جديداً وقصيراً عندما أكون قديماً، فما أنا؟","What has a neck but no head?":"ما الشيء الذي له رقبة بلا رأس؟","What goes up but never comes back down?":"ما الشيء الذي يرتفع ولا ينخفض أبداً؟","What has words but never speaks?":"ما الشيء الذي يحتوي على كلمات لكنه لا يتكلم؟","What kind of band never plays music?":"ما نوع الفرقة التي لا تعزف الموسيقى؟","What has four legs but can’t walk?":"ما الشيء الذي له أربع أرجل لكنه لا يمشي؟","What can you catch but not throw?":"ما الشيء الذي يمكنك التقاطه لكن لا يمكنك رميه؟","What has a ring but no finger?":"ما الشيء الذي له رنين وليس له إصبع؟","What begins with T, ends with T, and has T in it?":"ما الكلمة التي تبدأ بحرف T وتنتهي بحرف T وبداخلها T؟","What is full of holes but still holds water?":"ما الشيء المليء بالثقوب ومع ذلك يحتفظ بالماء؟","What has towns but no houses, forests but no trees, and rivers but no water?":"ما الشيء الذي فيه مدن بلا بيوت، وغابات بلا أشجار، وأنهار بلا ماء؟","What can fill a room but takes up no space?":"ما الشيء الذي يملأ الغرفة لكنه لا يشغل حيزاً؟","What goes through towns and over hills but never moves?":"ما الشيء الذي يمر عبر المدن وفوق التلال لكنه لا يتحرك؟","What can you hold in your right hand but never in your left?":"ما الشيء الذي يمكنك إمساكه بيدك اليمنى ولا يمكنك إمساكه بيدك اليسرى؟","Which building has the most stories?":"أي مبنى يحتوي على أكبر عدد من القصص؟","What has a head and a tail but no body?":"ما الشيء الذي له رأس وذيل وليس له جسم؟","What kind of room has no doors or windows?":"ما نوع الغرفة التي ليس لها أبواب ولا نوافذ؟","What is always in front of you but can’t be seen?":"ما الشيء الموجود أمامك دائماً لكنك لا تستطيع رؤيته؟","What runs but never walks, has a mouth but never talks?":"ما الشيء الذي يجري ولا يمشي، وله فم لكنه لا يتكلم؟","What has one head, one foot, and four legs?":"ما الشيء الذي له رأس واحد وقدم واحدة وأربع أرجل؟","What has 13 hearts but no other organs?":"ما الشيء الذي يحتوي على 13 قلباً وليس له أعضاء أخرى؟","What has lots of eyes but cannot see?":"ما الشيء الذي له عيون كثيرة لكنه لا يرى؟","What has ears but cannot hear?":"ما الشيء الذي له آذان لكنه لا يسمع؟"};
+ const originalRiddleQuestions=riddles.map(item=>item.q);
  const pairs=Object.entries(translations).sort((a,b)=>b[0].length-a[0].length);
  const originalText=new WeakMap();
  function translateText(value){
@@ -339,10 +341,13 @@ $("playerName").value=s.name;$("playerName").oninput=e=>{s.name=e.target.value.t
   return out;
  }
  function apply(){
+  riddles.forEach((item,index)=>{item.q=arabic?(riddleArabic[originalRiddleQuestions[index]]||originalRiddleQuestions[index]):originalRiddleQuestions[index];});
   document.documentElement.lang=arabic?'ar':'en';
   document.documentElement.dir=arabic?'rtl':'ltr';
   button.textContent=arabic?'English':'العربية';
   button.setAttribute('aria-label',arabic?'Switch language to English':'Switch language to Arabic');
+  const activeQuestion=document.getElementById('question');
+  if(activeQuestion){const original=originalRiddleQuestions.find(q=>activeQuestion.textContent===q||riddleArabic[q]===activeQuestion.textContent);if(original)activeQuestion.textContent=arabic?(riddleArabic[original]||original):original;}
   document.querySelectorAll('body *').forEach(el=>{
    if(el===button)return;
    for(const node of el.childNodes){
