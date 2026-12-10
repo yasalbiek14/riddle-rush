@@ -332,6 +332,7 @@ $("playerName").value=s.name;$("playerName").oninput=e=>{s.name=e.target.value.t
   'At least 8 characters':'8 أحرف على الأقل'
  };
  const pairs=Object.entries(translations).sort((a,b)=>b[0].length-a[0].length);
+ const originalText=new WeakMap();
  function translateText(value){
   let out=value;
   for(const [en,ar] of pairs) out=out.split(en).join(ar);
@@ -346,9 +347,10 @@ $("playerName").value=s.name;$("playerName").oninput=e=>{s.name=e.target.value.t
    if(el===button)return;
    for(const node of el.childNodes){
     if(node.nodeType===Node.TEXT_NODE && node.nodeValue.trim()){
-     const next=arabic?translateText(node.nodeValue):node.nodeValue;
-     if(arabic) node.__rrEnglish=node.nodeValue;
-     node.nodeValue=arabic?next:(node.__rrEnglish||node.nodeValue);
+     if(!originalText.has(node)) originalText.set(node,node.nodeValue);
+     const original=originalText.get(node);
+     const next=arabic?translateText(original):original;
+     if(node.nodeValue!==next) node.nodeValue=next;
     }
    }
    for(const attr of ['placeholder','aria-label','title']){
