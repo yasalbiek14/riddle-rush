@@ -12,7 +12,11 @@
  async function saveCloud(){if(!user)return;const {error}=await db.from('player_progress').upsert({user_id:user.id,progress:localProgress(),updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)console.error('Cloud save failed:',error.message)}
  function queueSave(){if(!user)return;clearTimeout(saveTimer);saveTimer=setTimeout(saveCloud,450)}
  async function loadCloud(){const {data,error}=await db.from('player_progress').select('progress').eq('user_id',user.id).maybeSingle();if(error)throw error;
-  if(data?.progress){keys.forEach(k=>{if(typeof data.progress[k]==='string')localStorage.setItem(k,data.progress[k])})}else await saveCloud();
+  if(data?.progress){keys.forEach(k=>{if(typeof data.progress[k]==='string')localStorage.setItem(k,data.progress[k])})}else{
+   let first={};try{first=JSON.parse(localStorage.getItem('riddleRush.v1')||'{}')}catch{}
+   if(user.user_metadata?.display_name)first.name=user.user_metadata.display_name;
+   localStorage.setItem('riddleRush.v1',JSON.stringify(first));await saveCloud();
+  }
   let p={};try{p=JSON.parse(localStorage.getItem('riddleRush.v1')||'{}')}catch{}
   s.streak=Number(p.streak)||0;s.best=Number(p.best)||0;s.solved=Number(p.solved)||0;if(p.name)s.name=p.name;
   const input=document.querySelector('#playerName');if(input)input.value=s.name;stats();renderPuzzleMenu();
