@@ -1,10 +1,11 @@
-const CACHE_NAME = "riddle-rush-shell-v3";
+const CACHE_NAME = "riddle-rush-shell-v4";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.json",
   "./icon.svg",
-  "./online.js"
+  "./online.js",
+  "./account.js"
 ];
 
 self.addEventListener("install", event => {
