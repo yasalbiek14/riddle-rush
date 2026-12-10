@@ -85,8 +85,9 @@
     const myPlayer = game.players[userId];
     const canGuess = game.phase === 'playing' && myPlayer?.alive && (!game.suddenDeath || !myPlayer.answered);
     const phaseText = game.phase === 'waiting' ? 'Waiting for friends. Share the code below.' : game.phase === 'playing' ? (game.suddenDeath ? '⚡ SUDDEN DEATH · one guess each' : `Riddle ${game.round + 1} · three misses and you’re out`) : game.phase === 'finished' ? (game.winnerId ? `${esc(game.winnerName)} wins this lobby!` : esc(game.winnerName || 'Round finished')) : '';
-    roomArea.innerHTML = `<div class="online-head"><h2>Lobby <span class="online-chip">${esc(roomCode)}</span></h2><button class="hint" id="leaveRoom">✕ Quit lobby</button></div><p class="online-muted">${phaseText}</p>${game.phase === 'playing' ? '<p><span class="online-timer" id="lobbyTimer">⏱ 45s</span></p>' : ''}<div class="online-players">${playerRows()}</div>${game.phase === 'playing' ? `<div class="online-question">${esc(riddle.q)}</div><form class="online-guess" id="onlineGuessForm"><input id="onlineGuess" placeholder="Your guess…" autocomplete="off" ${canGuess ? '' : 'disabled'}><button class="primary" ${canGuess ? '' : 'disabled'}>Guess</button></form>` : ''}${game.phase === 'waiting' && isHost ? `<button class="primary" id="startGame" ${Object.keys(game.players).length < 2 ? 'disabled' : ''}>Start race</button>` : ''}${game.phase === 'finished' && isHost ? '<button class="primary" id="rematch">Race again</button>' : ''}<p class="online-muted" id="roomFeedback" aria-live="polite"></p>`;
+    roomArea.innerHTML = `<div class="online-head"><h2>Lobby <span class="online-chip">${esc(roomCode)}</span></h2><div class="online-controls"><button class="secondary" id="shareRoomLink">🔗 Share invite link</button><button class="hint" id="leaveRoom">✕ Quit lobby</button></div></div><p class="online-muted">${phaseText}</p>${game.phase === 'playing' ? '<p><span class="online-timer" id="lobbyTimer">⏱ 45s</span></p>' : ''}<div class="online-players">${playerRows()}</div>${game.phase === 'playing' ? `<div class="online-question">${esc(riddle.q)}</div><form class="online-guess" id="onlineGuessForm"><input id="onlineGuess" placeholder="Your guess…" autocomplete="off" ${canGuess ? '' : 'disabled'}><button class="primary" ${canGuess ? '' : 'disabled'}>Guess</button></form>` : ''}${game.phase === 'waiting' && isHost ? `<button class="primary" id="startGame" ${Object.keys(game.players).length < 2 ? 'disabled' : ''}>Start race</button>` : ''}${game.phase === 'finished' && isHost ? '<button class="primary" id="rematch">Race again</button>' : ''}<p class="online-muted" id="roomFeedback" aria-live="polite"></p>`;
     document.querySelector('#leaveRoom').addEventListener('click', leaveRoom);
+    document.querySelector('#shareRoomLink')?.addEventListener('click', shareRoomLink);
     document.querySelector('#startGame')?.addEventListener('click', startGame);
     document.querySelector('#rematch')?.addEventListener('click', rematch);
     if (game.phase === 'playing') updateLobbyTimer();
@@ -135,6 +136,26 @@
     await publishState(); renderRoom();
     const stillIn = Object.values(game.players).filter((p) => p.alive);
     if (!stillIn.length) await beginRound(true);
+  }
+
+  async function shareRoomLink() {
+    const invite = new URL(window.location.href);
+    invite.searchParams.set('friend', roomCode);
+    const url = invite.toString();
+    const shareData = { title: 'Join my Riddle Rush match!', text: `Join my Friend Match in Riddle Rush. Room code: ${roomCode}`, url };
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+        setStatus('Invite ready to share. Send it to your friends!');
+      } else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        setStatus('Invite link copied! Paste it into WhatsApp or send it to your friends.');
+      } else {
+        window.prompt('Copy this Riddle Rush invite link:', url);
+      }
+    } catch (error) {
+      if (error?.name !== 'AbortError') setStatus('Could not share automatically. Room code: ' + roomCode);
+    }
   }
 
   function connectRoom(code, host) {
@@ -189,6 +210,12 @@
     if (!deck.length) { setStatus('The riddle deck could not be loaded.'); return; }
     try {
       userId = await signIn(); connectionEl.textContent = 'ONLINE'; connectionEl.style.background = '#eafaf5'; setStatus('Connected. Pick a lobby or create one.'); await refreshLeaderboard();
+      const inviteCode = new URLSearchParams(window.location.search).get('friend');
+      if (inviteCode && /^[A-Za-z0-9]{6}$/.test(inviteCode)) {
+        document.querySelector('.tab[data-page="lobby"]')?.click();
+        document.querySelector('#roomCode').value = inviteCode.toUpperCase();
+        await joinLobby();
+      }
       const best = document.querySelector('#best');
       if (best) { const observer = new MutationObserver(() => { const value = Number(best.textContent) || 0; if (value > bestSent) saveBest(value); }); observer.observe(best, { childList: true, characterData: true, subtree: true }); const initial = Number(best.textContent) || 0; if (initial) saveBest(initial); }
     } catch (error) {
